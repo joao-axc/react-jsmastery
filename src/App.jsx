@@ -1,8 +1,55 @@
 import Search from "./components/Search.jsx";
-import { useState } from "react";
+import Spinner from "./components/Spinner.jsx";
+import { useEffect, useState } from "react";
+
+const API_BASE_URL = "https://api.themoviedb.org/3";
+const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
+const API_OPTIONS = {
+  method: "GET",
+  headers: {
+    accept: "application/json",
+    Authorization: `Bearer ${API_KEY}`,
+  },
+};
 
 function App() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [moviesList, setMoviesList] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const fetchMovies = async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const url = `${API_BASE_URL}/discover/movie?sort_by=popularity.desc`;
+      const response = await fetch(url, API_OPTIONS);
+
+      if (!response.ok) {
+        throw new Error("Failed to Fetching Movies.");
+      }
+
+      const data = await response.json();
+      console.log(data);
+
+      if (data.Response === "False") {
+        setErrorMessage(data.Error || "Failed to Fetching Movies.");
+        setMoviesList([]);
+        return;
+      }
+
+      setMoviesList(data.results || []);
+    } catch (error) {
+      console.error(`Error Fetching Movies: ${error}`);
+      setErrorMessage("Error Fetching Movies. Please try again later.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMovies();
+  }, []);
 
   return (
     <main>
@@ -16,7 +63,22 @@ function App() {
           </h1>
         </header>
         <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-        <h1>{searchTerm}</h1>
+        <section className="all-movies">
+          <h2 className="mt-[40px]">All Movies</h2>
+          {isLoading ? (
+            <Spinner />
+          ) : errorMessage ? (
+            <p className="text-red-500">{errorMessage}</p>
+          ) : (
+            <ul>
+              {moviesList.map((movie) => (
+                <il className="text-white" key={movie.id}>
+                  {movie.title}
+                </il>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </main>
   );
